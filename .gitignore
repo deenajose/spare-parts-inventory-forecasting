@@ -1,0 +1,27 @@
+# Data (client data, don't publish)
+data/
+*.csv
+*.xlsx
+*.xls
+*.parquet
+*.sql
+*.db
+*.sqlite
+
+# Credentials
+.env
+config.py
+*.pem
+
+# Jupyter / Python
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
