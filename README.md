@@ -51,7 +51,7 @@ Python, Pandas, NumPy, Matplotlib, Seaborn, Scikit-learn, Statsmodels, Jupyter N
 git clone https://github.com/deenajose/spare-parts-inventory-forecasting.git
 cd spare-parts-inventory-forecasting
 pip install -r requirements.txt
-jupyter notebook PR-0027_Spare_Parts_Inventory_Forecasting_final.ipynb
+jupyter notebook PR-0027_SpareParts_Inventory_Forecasting.ipynb
 ```
 
 Place your own `service_data` file in a `data/` folder and update the path in the first cells.
@@ -59,7 +59,7 @@ Place your own `service_data` file in a `data/` folder and update the path in th
 ## Repository Structure
 
 ```
-├── PR-0027_Spare_Parts_Inventory_Forecasting_final.ipynb
+├── PR-0027_SpareParts_Inventory_Forecasting.ipynb
 ├── requirements.txt
 ├── .gitignore
 └── README.md
