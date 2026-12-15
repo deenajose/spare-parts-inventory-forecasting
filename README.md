@@ -1,71 +1,54 @@
-# Spare Parts Inventory Forecasting (NewX Services)
+# Spare-Parts Demand Forecasting & Just-In-Time Inventory Optimisation
 
-Forecasting spare parts demand for a vehicle service business so that service centres can hold the right stock and move towards **Just-In-Time (JIT)** inventory standards.
+**Project:** PR-0027 · **Client:** NewX Services · **Author:** Deena Jose
 
-> Project PR-0027 | DataMites | Author: Deena Jose
-
-## Problem Statement
-
-NewX Services runs vehicle service centres. Overstocking ties up capital, while understocking delays repairs and hurts customer satisfaction. The goal is to predict future spare part demand from historical service records so that inventory can be planned accurately.
+Service centres tie up a lot of cash in spare parts and still run out of the parts customers need. This project forecasts weekly spare-parts demand from raw service invoices and turns the forecasts into per-part stock targets (safety stock, reorder point, order-up-to level) for just-in-time inventory.
 
 ## Dataset
+The `service_data` table: about 28,500 service invoices (mid-2017 to early 2019) with 7 columns: Invoice Date, Job Card Date, Business Partner Name, Vehicle No., Vehicle Model, Current KM Reading and the free-text `INVOICE LINE TEXT`.
 
-`service_data` (~28,500 records, 7 columns):
-
-| Column                | Description                                    |
-| --------------------- | ---------------------------------------------- |
-| Invoice Date          | Date the invoice was raised                    |
-| Job Card Date         | Date the service job was opened                |
-| Business Partner Name | Customer / service partner                     |
-| Vehicle No.           | Vehicle registration identifier                |
-| Vehicle Model         | Model of the vehicle serviced                  |
-| Current KM Reading    | Odometer reading at service                    |
-| INVOICE LINE TEXT     | Free-text description of parts / labour billed |
-
-> The data is client-confidential and is **not included** in this repository.
+There are no part or quantity columns, so parts are extracted from the invoice text. The data belongs to the client and is **not included** in this repository.
 
 ## Approach
+1. **Parse** the invoice text with regex: separate labour from parts, map lines to standard part names (including common misspellings), and audit the coverage.
+2. **Build weekly demand** for the 25 highest-volume parts over 82 weeks; analyse trend, seasonality and demand patterns (smooth, intermittent, lumpy).
+3. **Forecast** 1 to 8 weeks ahead with a direct multi-horizon design and leakage-free **rolling-origin backtesting** (models retrained at 4 successive cut-offs, tested only on later weeks).
+4. **Convert forecasts into JIT actions:** safety stock, reorder point and order-up-to level per part at a 95% service level.
+5. **Simulate** the policies (stock-on-hand vs fill rate) against a typical rule-of-thumb policy.
 
-1. **Data cleaning**: handled missing values, duplicates, date parsing and inconsistent text.
-2. **Text processing**: extracted spare part names from `INVOICE LINE TEXT`.
-3. **EDA**: demand trends, seasonality, and the most frequently replaced parts by vehicle model and mileage.
-4. **Feature engineering**: time-based features, lag features, and KM-based service patterns.
-5. **Forecasting**: built and compared models for part-level demand.
-6. **Inventory planning**: translated forecasts into stock recommendations in line with JIT.
-
-_(Edit this list to match exactly what your notebook does.)_
+## Models compared
+Moving averages (13-week, 4-week and a 4w/13w blend), seasonal naive, Croston-SBA, damped exponential smoothing (ETS), gradient boosting (Poisson loss), Random Forest (both trained on demand scaled to each part's recent level), an ensemble of the two ML models, and an unscaled Random Forest to show the effect of the scaling.
 
 ## Results
+| Model | WAPE | Bias |
+|---|---|---|
+| **MA blend 4w/13w (production)** | **36.4%** | -10.5% |
+| Moving avg 4w | 37.0% | -7.9% |
+| Moving avg 13w | 37.3% | -13.2% |
+| ETS (damped) | 38.3% | -14.2% |
+| Random Forest (level-scaled) | 39.5% | -10.2% |
+| Croston-SBA | 39.9% | -21.8% |
+| Random Forest (unscaled) | 40.9% | -23.5% |
+| Ensemble (HGB+RF) | 41.7% | -8.2% |
+| HGB Poisson | 45.3% | -6.2% |
+| Seasonal naive | 54.8% | -39.2% |
 
-- Best model: `<model name>`
-- Metrics: MAE `<x>`, RMSE `<x>`, MAPE `<x>%`
-- Key insights: `<2-3 bullet points, e.g. top parts driving demand, seasonal peaks>`
+## Key findings
+- Weekly demand of the modelled parts grew about 87% over the period (143 to 268 units a week).
+- On this short history, a simple 4w/13w moving-average blend was the most accurate; the machine-learning models did not beat it.
+- Scaling the target to each part's recent level cut the Random Forest's under-forecasting bias from -23.5% to about -10%.
+- The production policy reaches a **95.0% simulated fill rate at the 95% target**. At equal fill rate it holds about the same stock as the rule of thumb (+2%, within simulation noise), so **no inventory saving is claimed**.
 
-## Tech Stack
+## Limitations
+- Only about 82 weeks of history: too short to learn annual seasonality or for ML models to clearly beat simple rules.
+- Demand is the number of invoice lines per part per week (no quantity column).
+- The "rule of thumb" is a proxy for current practice, since the data has no record of the real replenishment policy.
+- Lead time (7 days) and review period (1 week) are configuration inputs, and no unit costs are available.
 
-Python, Pandas, NumPy, Matplotlib, Seaborn, Scikit-learn, Statsmodels, Jupyter Notebook, SQL
+## How to run
+1. Install: `pandas numpy scikit-learn scipy matplotlib seaborn statsmodels` (statsmodels is optional, used for the ETS benchmark).
+2. Put your `service_data.csv` export somewhere on your machine and set `CONFIG["file_path"]` in the setup cell.
+3. Open `PR-0027_Spare_Parts_Inventory_Forecasting_DEENAJOSE.ipynb` and choose **Kernel → Restart & Run All** (about 2 minutes). Results are reproducible (fixed random seed).
 
-## How to Run
-
-```bash
-git clone https://github.com/deenajose/spare-parts-inventory-forecasting.git
-cd spare-parts-inventory-forecasting
-pip install -r requirements.txt
-jupyter notebook PR-0027_SpareParts_Inventory_Forecasting.ipynb
-```
-
-Place your own `service_data` file in a `data/` folder and update the path in the first cells.
-
-## Repository Structure
-
-```
-├── PR-0027_SpareParts_Inventory_Forecasting.ipynb
-├── requirements.txt
-├── .gitignore
-└── README.md
-```
-
-## Author
-
-**Deena Jose** | AI/ML & Data Science
-[LinkedIn](https://www.linkedin.com/in/deenajose) | [GitHub](https://github.com/deenajose)
+## Files
+- `PR-0027_Spare_Parts_Inventory_Forecasting_DEENAJOSE.ipynb`: the full project notebook, with outputs and charts.
